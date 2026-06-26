@@ -1,0 +1,24 @@
+# System basics
+
+docker_version: "25.0.3"
+docker_compose_version: "2.24.5"
+
+# Hermes settings
+hermes_repo_url: "https://github.com/NousResearch/hermes-agent.git"
+hermes_root: "/opt/hermes"
+hermes_branch: "main"
+hermes_env_template: "env.example"
+hermes_port: 8080
+
+# Firecrawl settings
+firecrawl_repo_url: "https://github.com/mendableai/firecrawl.git"
+firecrawl_root: "/opt/firecrawl"
+firecrawl_port: 3002
+
+# Hindsight settings
+hindsight_image: "vectorizeio/hindsight:slim"
+hindsight_port: 8000
+
+# Backup / restore (replace with your own Restic repo & password)
+restic_repo: "s3:s3.amazonaws.com/your-bucket/hermes-backup"
+restic_password: "YOUR_RESTIC_PASSWORD"
