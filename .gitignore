@@ -1,0 +1,14 @@
+# Secrets
+.env
+*.env
+group_vars/secrets.yml
+*.vault
+
+# Ansible
+*.retry
+.ansible/
+
+# Runtime
+logs/
+state/
+profiles/

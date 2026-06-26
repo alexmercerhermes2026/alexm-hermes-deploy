@@ -1,24 +1,51 @@
-# System basics
+---
+# Base
+hermes_user: "{{ ansible_user | default('ubuntu') }}"
+hermes_home: "/home/{{ hermes_user }}/.hermes"
+hermes_install_marker: "/home/{{ hermes_user }}/.local/bin/hermes"
+hermes_install_url: "https://hermes-agent.nousresearch.com/install.sh"
 
-docker_version: "25.0.3"
-docker_compose_version: "2.24.5"
+# Model / provider config. Put real secrets in ansible-vault secrets.yml.
+hermes_model_provider: "openrouter"
+hermes_model_default: "openai/gpt-4.1-mini"
+hermes_model_api_key: ""
 
-# Hermes settings
-hermes_repo_url: "https://github.com/NousResearch/hermes-agent.git"
-hermes_root: "/opt/hermes"
-hermes_branch: "main"
-hermes_env_template: "env.example"
-hermes_port: 8080
+# Telegram gateway. Put real values in ansible-vault secrets.yml.
+telegram_bot_token: ""
+telegram_home_chat_id: ""
 
-# Firecrawl settings
-firecrawl_repo_url: "https://github.com/mendableai/firecrawl.git"
+# Tool toggles
+hermes_enable_gateway: true
+hermes_enable_cron: true
+hermes_enable_memory: true
+
+# Optional services. Disabled by default to avoid OOM/disk pain on small EC2.
+enable_firecrawl: false
+enable_hindsight: false
+enable_restic_backup: false
+
+# Firecrawl
 firecrawl_root: "/opt/firecrawl"
+firecrawl_repo_url: "https://github.com/mendableai/firecrawl.git"
 firecrawl_port: 3002
+firecrawl_bull_auth_key: "hermes-local-firecrawl"
+firecrawl_use_db_authentication: "false"
 
-# Hindsight settings
-hindsight_image: "vectorizeio/hindsight:slim"
-hindsight_port: 8000
+# Hindsight
+hindsight_container_name: "hindsight"
+hindsight_image: "ghcr.io/vectorize-io/hindsight:latest"
+hindsight_api_port: 8888
+hindsight_ui_port: 9999
+hindsight_worker_id: "hindsight-prod"
+hindsight_llm_api_key: ""
 
-# Backup / restore (replace with your own Restic repo & password)
-restic_repo: "s3:s3.amazonaws.com/your-bucket/hermes-backup"
-restic_password: "YOUR_RESTIC_PASSWORD"
+# Restic backups
+restic_repository: ""
+restic_password: ""
+restic_backup_paths:
+  - "{{ hermes_home }}"
+  - "/etc/systemd/system"
+restic_keep_daily: 7
+restic_keep_weekly: 4
+restic_keep_monthly: 6
+restic_timer_calendar: "03:30"

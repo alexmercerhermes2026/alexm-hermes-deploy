@@ -1,0 +1,21 @@
+---
+- name: Deploy Hermes Agent host
+  hosts: hermes
+  become: true
+  pre_tasks:
+    - name: Load optional encrypted secrets
+      ansible.builtin.include_vars:
+        file: group_vars/secrets.yml
+      failed_when: false
+      no_log: true
+  roles:
+    - common
+    - docker
+    - hermes
+    - role: firecrawl
+      when: enable_firecrawl | bool
+    - role: hindsight
+      when: enable_hindsight | bool
+    - role: restic
+      when: enable_restic_backup | bool
+    - verify

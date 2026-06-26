@@ -1,0 +1,66 @@
+---
+- name: Check free disk before Firecrawl install
+  ansible.builtin.assert:
+    that:
+      - ansible_mounts | selectattr('mount', 'equalto', '/') | map(attribute='size_available') | first | int > 8589934592
+    fail_msg: "Firecrawl needs at least 8GiB free on /. Disable enable_firecrawl or grow the disk."
+
+- name: Create Firecrawl root
+  ansible.builtin.file:
+    path: "{{ firecrawl_root }}"
+    state: directory
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0755"
+
+- name: Clone Firecrawl repository
+  ansible.builtin.git:
+    repo: "{{ firecrawl_repo_url }}"
+    dest: "{{ firecrawl_root }}"
+    version: main
+    update: true
+    force: false
+  become: true
+  become_user: "{{ hermes_user }}"
+
+- name: Render Firecrawl environment
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ firecrawl_root }}/.env"
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0600"
+
+- name: Install Firecrawl compose patcher
+  ansible.builtin.copy:
+    src: patch-firecrawl-compose.py
+    dest: /usr/local/bin/patch-firecrawl-compose.py
+    mode: "0755"
+
+- name: Apply Firecrawl compose patch
+  ansible.builtin.command: "python3 /usr/local/bin/patch-firecrawl-compose.py {{ firecrawl_root }}/docker-compose.yaml"
+  changed_when: false
+
+- name: Pull Firecrawl prebuilt images
+  ansible.builtin.command: docker compose pull
+  args:
+    chdir: "{{ firecrawl_root }}"
+  become: true
+  become_user: "{{ hermes_user }}"
+
+- name: Start Firecrawl
+  ansible.builtin.command: docker compose up -d
+  args:
+    chdir: "{{ firecrawl_root }}"
+  become: true
+  become_user: "{{ hermes_user }}"
+
+- name: Verify Firecrawl root endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ firecrawl_port }}/"
+    method: GET
+    status_code: 200
+  register: firecrawl_health
+  retries: 10
+  delay: 6
+  until: firecrawl_health.status == 200

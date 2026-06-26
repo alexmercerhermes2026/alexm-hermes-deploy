@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source /etc/hermes-restic.env
+restic snapshots >/dev/null 2>&1 || restic init
+restic backup{% for p in restic_backup_paths %} {{ p | quote }}{% endfor %}
+restic forget --keep-daily {{ restic_keep_daily }} --keep-weekly {{ restic_keep_weekly }} --keep-monthly {{ restic_keep_monthly }} --prune
+restic check

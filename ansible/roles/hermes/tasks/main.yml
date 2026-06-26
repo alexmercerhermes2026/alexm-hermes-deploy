@@ -1,0 +1,47 @@
+---
+- name: Install Hermes via official installer
+  ansible.builtin.shell: |
+    set -euo pipefail
+    curl -fsSL {{ hermes_install_url | quote }} | bash
+  args:
+    executable: /bin/bash
+    creates: "{{ hermes_install_marker }}"
+  become: true
+  become_user: "{{ hermes_user }}"
+
+- name: Render Hermes .env
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ hermes_home }}/.env"
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0600"
+
+- name: Render Hermes config.yaml
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ hermes_home }}/config.yaml"
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0600"
+
+- name: Install Hermes gateway user service
+  ansible.builtin.command: "/home/{{ hermes_user }}/.local/bin/hermes gateway install"
+  become: true
+  become_user: "{{ hermes_user }}"
+  environment:
+    HERMES_HOME: "{{ hermes_home }}"
+    PATH: "/home/{{ hermes_user }}/.local/bin:/usr/local/bin:/usr/bin:/bin"
+  register: hermes_gateway_install
+  changed_when: "'installed' in (hermes_gateway_install.stdout | lower) or 'created' in (hermes_gateway_install.stdout | lower)"
+  when: hermes_enable_gateway | bool
+
+- name: Restart Hermes gateway
+  ansible.builtin.command: "/home/{{ hermes_user }}/.local/bin/hermes gateway restart"
+  become: true
+  become_user: "{{ hermes_user }}"
+  environment:
+    HERMES_HOME: "{{ hermes_home }}"
+    PATH: "/home/{{ hermes_user }}/.local/bin:/usr/local/bin:/usr/bin:/bin"
+  changed_when: true
+  when: hermes_enable_gateway | bool

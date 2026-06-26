@@ -1,0 +1,32 @@
+# Managed by Ansible.
+model:
+  provider: {{ hermes_model_provider | to_json }}
+  default: {{ hermes_model_default | to_json }}
+{% if hermes_model_api_key | length > 0 %}
+  api_key: {{ hermes_model_api_key | to_json }}
+{% endif %}
+
+memory:
+  memory_enabled: {{ hermes_enable_memory | bool | lower }}
+  user_profile_enabled: {{ hermes_enable_memory | bool | lower }}
+
+gateway:
+  enabled: {{ hermes_enable_gateway | bool | lower }}
+{% if telegram_bot_token | length > 0 %}
+  telegram:
+    enabled: true
+    bot_token: {{ telegram_bot_token | to_json }}
+{% if telegram_home_chat_id | length > 0 %}
+    home_chat_id: {{ telegram_home_chat_id | to_json }}
+{% endif %}
+{% endif %}
+
+cron:
+  enabled: {{ hermes_enable_cron | bool | lower }}
+
+{% if enable_firecrawl | bool %}
+web:
+  search_backend: firecrawl
+  extract_backend: firecrawl
+  use_gateway: false
+{% endif %}

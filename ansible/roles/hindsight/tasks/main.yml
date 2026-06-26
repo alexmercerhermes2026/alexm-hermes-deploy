@@ -1,0 +1,36 @@
+---
+- name: Require Hindsight LLM key when enabled
+  ansible.builtin.assert:
+    that:
+      - hindsight_llm_api_key | length > 0
+    fail_msg: "Set hindsight_llm_api_key in ansible-vault before enabling Hindsight."
+
+- name: Run Hindsight standalone container
+  ansible.builtin.command: >-
+    docker run -d --pull always
+    --name {{ hindsight_container_name }}
+    --restart unless-stopped
+    -p 127.0.0.1:{{ hindsight_api_port }}:8888
+    -p 127.0.0.1:{{ hindsight_ui_port }}:9999
+    -e HINDSIGHT_API_LLM_API_KEY={{ hindsight_llm_api_key }}
+    -e HINDSIGHT_API_WORKER_ID={{ hindsight_worker_id }}
+    -v hindsight-data:/home/hindsight/.pg0
+    {{ hindsight_image }}
+  register: hindsight_run
+  changed_when: hindsight_run.rc == 0
+  failed_when: hindsight_run.rc != 0 and 'Conflict. The container name' not in hindsight_run.stderr
+
+- name: Ensure existing Hindsight container is started
+  ansible.builtin.command: "docker start {{ hindsight_container_name }}"
+  when: hindsight_run.rc != 0
+  changed_when: false
+
+- name: Verify Hindsight API is reachable
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ hindsight_api_port }}/"
+    method: GET
+    status_code: [200, 404]
+  register: hindsight_health
+  retries: 15
+  delay: 8
+  until: hindsight_health.status in [200, 404]

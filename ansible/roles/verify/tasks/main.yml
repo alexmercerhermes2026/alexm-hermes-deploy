@@ -1,0 +1,35 @@
+---
+- name: Verify Hermes binary
+  ansible.builtin.command: "/home/{{ hermes_user }}/.local/bin/hermes --version"
+  become: true
+  become_user: "{{ hermes_user }}"
+  environment:
+    PATH: "/home/{{ hermes_user }}/.local/bin:/usr/local/bin:/usr/bin:/bin"
+  changed_when: false
+
+- name: Verify Docker
+  ansible.builtin.command: docker version --format '{% raw %}{{.Server.Version}}{% endraw %}'
+  changed_when: false
+
+- name: Verify Hermes gateway status
+  ansible.builtin.command: "/home/{{ hermes_user }}/.local/bin/hermes gateway status"
+  become: true
+  become_user: "{{ hermes_user }}"
+  environment:
+    HERMES_HOME: "{{ hermes_home }}"
+    PATH: "/home/{{ hermes_user }}/.local/bin:/usr/local/bin:/usr/bin:/bin"
+  changed_when: false
+  failed_when: false
+  when: hermes_enable_gateway | bool
+
+- name: Verify Firecrawl endpoint when enabled
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ firecrawl_port }}/"
+    status_code: 200
+  when: enable_firecrawl | bool
+
+- name: Verify Hindsight endpoint when enabled
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ hindsight_api_port }}/"
+    status_code: [200, 404]
+  when: enable_hindsight | bool

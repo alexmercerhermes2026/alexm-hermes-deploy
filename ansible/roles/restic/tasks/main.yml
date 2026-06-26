@@ -1,0 +1,51 @@
+---
+- name: Require restic repository and password when backups enabled
+  ansible.builtin.assert:
+    that:
+      - restic_repository | length > 0
+      - restic_password | length > 0
+    fail_msg: "Set restic_repository and restic_password in ansible-vault before enabling backups."
+
+- name: Install restic
+  ansible.builtin.apt:
+    name: restic
+    state: present
+
+- name: Write restic environment file
+  ansible.builtin.template:
+    src: restic.env.j2
+    dest: /etc/hermes-restic.env
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Install backup script
+  ansible.builtin.template:
+    src: hermes-restic-backup.sh.j2
+    dest: /usr/local/sbin/hermes-restic-backup
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Install restic systemd service
+  ansible.builtin.template:
+    src: hermes-restic-backup.service.j2
+    dest: /etc/systemd/system/hermes-restic-backup.service
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install restic systemd timer
+  ansible.builtin.template:
+    src: hermes-restic-backup.timer.j2
+    dest: /etc/systemd/system/hermes-restic-backup.timer
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable restic timer
+  ansible.builtin.systemd:
+    name: hermes-restic-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: true
